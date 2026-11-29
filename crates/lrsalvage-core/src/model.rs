@@ -267,7 +267,7 @@ impl CatalogImage {
     /// in real catalogs it frequently points at the leaf folder that was
     /// imported, with `pathFromRoot` left empty. Using its last path segment
     /// gives a stable, drive-letter-free group name in both cases — e.g.
-    /// `C:/Users/marcc/Pictures/2023/12.31.23/` → `12.31.23`, and
+    /// `<originals>/2023/12.31.23/` → `12.31.23`, and
     /// `F:/photog/2015/3. March/3.16 107 york street/` → `3.16 107 york street`.
     pub fn root_display_name(&self) -> String {
         self.root_folder
