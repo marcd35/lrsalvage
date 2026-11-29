@@ -1,49 +1,67 @@
 # lrsalvage
 
-Recover JPEG previews from an Adobe Lightroom Classic catalog when the original
-RAW or JPEG files are gone.
+Recover JPEG previews Lightroom Classic saved when the original photos are gone.
+The files you get are previews, not the original RAW or JPEG photos.
 
-You have a `.lrcat` and a `* Previews.lrdata` directory on an old drive. The
-photos they point at are not there any more. Lightroom still has a rendered copy
-of each one in its preview cache, and this tool writes those copies out as
-ordinary JPEG files, with the catalog's metadata attached.
+Use the **CLI** for a local command-line workflow or the **browser app** at
+[lrsalvage.pages.dev](https://lrsalvage.pages.dev) for guided review.
 
-Version 0.4.0: both crates are on crates.io at that version, the archives are on
-the [`v0.4.0` release](https://github.com/marcd35/lrsalvage/releases/tag/v0.4.0),
-and [the 0.4 release checklist](docs/release-0.4.md) is what the number covers.
-[Install](#install) names all four routes, and
-[ADR 0010](docs/adr/0010-what-0-2-promises.md) is the surface list a script can
-lean on. 0.2 was the first release with something to download rather than a tree
-to build; 0.3.0 added a source check, and 0.4.0 adds a cap on the level written
-and refuses to start a run its destination cannot hold — keeping every promise
-those releases made.
-Still early, and deliberately conservative: it would rather tell you it found
-nothing than hand you a folder of wrong images.
+CLI **0.4.0** is available on crates.io and in the
+[`v0.4.0` release](https://github.com/marcd35/lrsalvage/releases/tag/v0.4.0).
+The [0.4 release checklist](docs/release-0.4.md) records what that version
+covers.
+
+## What do you have?
+
+Look for these names in your backup or on the old drive. A cache may be in a
+different folder from the catalog; you can choose it separately.
+
+| What you find | What it means | Recovery path |
+| --- | --- | --- |
+| A `.lrcat` file and a matching `Previews.lrdata` folder with `previews.db` inside | The catalog and its preview index are available. | CLI or browser app; keeps catalog filenames and metadata. |
+| A `Previews.lrdata` folder with `previews.db`, but no usable catalog (missing or damaged) | The cache index can still identify its previews. | Browser app; filenames are generated and catalog metadata is unavailable. |
+| A preview folder without `previews.db`, but with older `.lrprev` files inside | An older kind of preview cache may still be recoverable. | Browser app; saves the largest complete JPEG from each usable `.lrprev` file with generated names and no catalog metadata. |
+
+`previews.db` is a small index that matches cached previews to catalog photos.
+If it is missing, the browser app can only try the older `.lrprev` files. A
+folder named `Smart Previews.lrdata` is different and does not contain the cache
+this tool reads. If there is no catalog or supported preview cache, there is
+nothing to recover.
+
+If Lightroom can still open the catalog, **Catalog Settings → General → Show**
+opens its folder in Explorer or Finder. If the catalog is missing or damaged,
+look for `Previews.lrdata` and `previews.db`; the browser app can recover from
+that cache without the catalog. If `previews.db` is missing too, the older
+`.lrprev` files may still contain recoverable previews.
+
+![The browser app's source screen offers catalog, indexed cache, and older cache recovery.](crates/lrsalvage-app/web/guide/choose-folder.png)
+
+![The browser app's review screen shows synthetic previews before they are saved.](docs/screenshots/review-sample.png)
+
+## Try a sample recovery
+
+The browser app includes a sample with six recoverable previews. It uses
+synthetic catalog data and does not read files from your computer. Only the
+destination folder you choose receives saved JPEGs.
+
+1. Open [lrsalvage.pages.dev](https://lrsalvage.pages.dev) in Chrome or Edge on
+   Windows.
+2. Choose **Try a sample** and wait for the scan to finish.
+3. Review the previews and choose **Save selected JPEGs**.
+4. Choose an empty destination folder and allow the browser to save files there.
+5. When **Recovery complete** appears, use **Show file list** in the receipt to
+   see what was saved.
+
+To practice the folder picker, download the **Working** sample ZIP from the
+browser app and extract it. Choose the folder containing `Practice.lrcat` and
+`Practice Previews.lrdata`.
 
 ## Lightroom is not required
 
-You do not need Lightroom installed, licensed, or running. `lrsalvage` is a file
-reader, not a plugin: it opens the catalog (a SQLite database), `previews.db`, and
-the `.lrprev` payload files, and writes JPEGs. It never talks to Adobe software,
-uses no Lightroom SDK or COM interface, and reads nothing outside the two paths
-you give it.
-
-That is checked rather than claimed:
-
-- The release binary imports only system libraries — `kernel32`, `ntdll`,
-  `bcryptprimitives`, `VCRUNTIME140` and the C runtime API sets — plus bundled
-  SQLite. No Adobe module is in its dependency table.
-- A full run with Lightroom Classic installed but not running loads 12 modules,
-  none of them from Adobe.
-- It runs happily against a catalog copied from another machine, including
-  originals that point at drives which no longer exist (`K:`, `G:`). Only the
-  cache is read.
-
-So a `.lrcat` and a `* Previews.lrdata` recovered from a dead laptop, an external
-drive, or a backup folder are enough on their own, and no Adobe licence is needed
-to run this tool. What you give up without Lightroom is downstream of recovery
-anyway: re-rendering develop edits, regenerating previews that were never built,
-and anything above the resolution that was cached. See
+You do not need Lightroom installed or licensed. `lrsalvage` reads the catalog
+and preview cache you choose; it does not connect to Adobe software or look
+outside those locations. It cannot re-render edits, recreate previews that were
+never built, or restore detail above the cached resolution. See
 [What this cannot do](#what-this-cannot-do).
 
 One practical note: close Lightroom before extracting. The tool copies the
@@ -53,20 +71,9 @@ snapshot.
 
 ## The hard truth, before anything else
 
-These are **previews**, not originals.
-
-- A standard preview is 1440 px on the long edge — typically 1440 × 960. That is
-  what most catalogs contain, and 1440 px is the ceiling for those images.
-- Only images whose 1:1 previews were built have anything larger. In one real
-  3,420-entry cache, 53 images had 5,760 × 3,840 previews; the rest topped out at
-  1,440 × 960 or smaller.
-- Previews are lossy JPEGs. Nothing here can add back detail that was never
-  stored.
-- A recovered preview is **not** a restored photo. You get a usable picture; you
-  do not get your RAW file back.
-
-If that is still worth having — and after a drive failure, it usually is — read
-on.
+Recovered previews are compressed JPEGs at the sizes Lightroom stored. They can
+be useful pictures, but they are not restored originals and cannot regain detail
+that was never saved in the cache.
 
 ## Install
 

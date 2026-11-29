@@ -122,10 +122,26 @@ Keep the corresponding checklist boxes open: this records the waiver and
 evidence without converting unverified checks into passes. The waiver is an
 input to the explicit release decision below.
 
+### Accepted #173 release assumption — 2026-11-29
+
+For this 0.1.0 release decision, the maintainer accepts the app as working and
+accepts the remaining #173 evidence gaps. This is an explicit release assumption,
+not a verified deployed recovery and not a pass of #173's acceptance criteria.
+
+The [recorded rehearsal](https://github.com/marcd35/lrsalvage/issues/173#issuecomment-7181288519)
+was local, on commit `ec8355b70006ad201eeb5dce43cc76a9394b9202`, not on the
+deployed release candidate. Its first attempt reported 131 write failures out
+of 342; after Lightroom was closed, a second run wrote all 342 and confirmed
+them on disk. Nine samples were opened, while the full set was not reviewed;
+the cause of the first attempt's failures was not isolated. Stop, settle and
+continue, deployed-candidate recovery, and gallery usability remain unverified.
+The #173 checklist item above stays open. No #173 rerun is requested for this
+release decision, and its closure does not change the evidence status.
+
 ## Tag
 
-- [ ] Obtain the release go-ahead for the verified commit. Create and push
-      `app-0.1.0` for that commit. Confirm the app deployment workflow used
+- [ ] Obtain the release go-ahead for the identified candidate commit. Create
+      and push `app-0.1.0` for that commit. Confirm the app deployment workflow used
       that tag and the CLI release workflow did not publish a core release.
 
 ## After deployment
