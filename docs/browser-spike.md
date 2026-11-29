@@ -11,6 +11,13 @@ tags:
 
 # The browser route, measured: spike #126
 
+**Status note, 2026-11-29.** The two-minute ceiling below was the spike's proposed
+performance gate, not a measured requirement. The project owner has retired it.
+The release-scale check now records actual scan and extraction timings as
+descriptive evidence, with no elapsed-time pass/fail threshold; see
+[ADR 0012](adr/0012-two-release-lines.md) and the
+[release checklist](release-app-0.1.md).
+
 > Everything below was measured on one Windows machine in November 2026 against
 > this repository's own modules. The labels are
 > [app-distribution](app-distribution.md)'s, which owns this project's platform
@@ -45,16 +52,17 @@ stall >1 s, red above a 20 ms median — and a stream pool deliberately trades
 per-file latency for throughput: 34.1 s for 1 000 files with a 542 ms median. By
 the letter that is **red**; by the failure it was written to catch — a run that
 looks hung — it is not, because no gap between completed files exceeded 570 ms.
-The gate is therefore *revised*, explicitly and with its reason, in
+The gate was therefore *revised*, explicitly and with its reason, in
 [ADR 0012](adr/0012-two-release-lines.md) D10's resolution, and the revision's own
-criterion (5 000 files in 120 s) is **not yet met**: 2.8 minutes by projection,
-with cancellation and resume never exercised. What remains beyond the writes is
+criterion (5 000 files in 120 s) was **not met at the time**: 2.8 minutes by
+projection, with cancellation and resume never exercised. That proposed time
+ceiling was retired on 2026-11-29. What remains beyond the writes is
 §7's list of costs and unknowns — Chromium-only, quota, a 149.7 s stall after a
 reload — not a wall.
 
 The audience test was the release gate when the spike closed. The dated
 [ADR 0012](adr/0012-two-release-lines.md) D10 decision now owns the
-maintainer recovery gate and the use of the writer timing target. The
+maintainer recovery gate and the descriptive timing policy. The
 measurements below describe the spike.
 
 The harness lived outside the repository, included the modules through `#[path]`
@@ -246,8 +254,8 @@ against 108/s for 28 KB). Against the writer the app actually ships it is at par
 at the payload size that was measured both ways: **26.6/s at 417 KB against 23/s
 for a native write plus `fsync`**. The 28 KB native `fsync` rate was not measured,
 so no parity claim is made for it. The 5 000-file shape is 2.8 minutes by
-projection (34.1 s × 5) against a proposed product gate of 2 minutes — over, not
-absurd.
+projection (34.1 s × 5), against the spike's proposed two-minute product gate
+that is now retired — over, not absurd.
 
 **Scored against the gate agreed before measuring.** The thresholds were written
 down first, and they are reported here whether or not the browser survives them:
@@ -264,9 +272,10 @@ So the honest score is one red row and four green, and the red row is the one wh
 *shape* the replacement gate changed after the fact. A pre-registered gate that is
 revised after seeing the data is the move this repository treats as a bug unless
 the revision is recorded with its reason — which is why ADR 0012 D10 now carries
-both the original number and the revision, and why the revision's own threshold
-(5 000 committed files in ≤120 s, no gap over 1 s, zero wrong or missing outputs,
-safe cancel and resume) is stated as **not met** rather than quietly dropped.
+both the original number and the revision. At the time, that revision's own
+threshold (5 000 committed files in ≤120 s, no gap over 1 s, zero wrong or missing
+outputs, safe cancel and resume) was stated as **not met**, rather than quietly
+dropped. The elapsed-time ceiling was later retired explicitly in ADR 0012.
 
 **And the sink is not stable across sessions.** The same sequential 1 000 × 417 KB
 run took 140.4 s (7.1/s) on the day of the sweep and 286.0 s (3.5/s) in the first

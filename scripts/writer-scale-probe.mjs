@@ -1,6 +1,10 @@
 // Runs in the recovery page via DevTools. All handles and writes remain native.
 export function installWriterProbe(destination, holdForStop, total) {
   const el = (id) => document.getElementById(id);
+  const scan = el('scan');
+  const result = el('result');
+  const resultTitle = el('result-title');
+  const exportTotal = el('export-total');
   const start = el('export-start');
   const stop = el('export-stop');
   const status = el('export-status');
@@ -11,12 +15,29 @@ export function installWriterProbe(destination, holdForStop, total) {
   const held = new Map();
   const picker = window.showDirectoryPicker;
   let picked = false;
+  let scanStarted = null;
+  let scanReadyAt = null;
   let started = null;
   let progress = null;
   let stopped = null;
   let holding = false;
   let positioned = false;
   let longestGap = null;
+  let stopPauseStarted = null;
+  let stopPauseEnded = null;
+
+  scan.addEventListener('click', () => {
+    scanStarted ??= performance.now();
+  }, { capture: true });
+
+  function scanReady() {
+    if (scanStarted !== null && scanReadyAt === null && !result.hidden &&
+        resultTitle.textContent === '3. Review previews' &&
+        exportTotal.textContent.startsWith(`${total} JPEGs `)) {
+      scanReadyAt = performance.now();
+    }
+    return scanReadyAt !== null;
+  }
 
   window.showDirectoryPicker = async function (options) {
     const handle = await picker.call(this, options);
@@ -79,6 +100,7 @@ export function installWriterProbe(destination, holdForStop, total) {
       holding = true;
       if (held.size === 8 && !stop.disabled && !stop.hidden) {
         stopped = { opened: opens.length, committed: commits.length, inFlight: [...held.keys()] };
+        stopPauseStarted = performance.now();
         stop.click();
         holding = false;
         for (const release of held.values()) release();
@@ -89,6 +111,7 @@ export function installWriterProbe(destination, holdForStop, total) {
   }
 
   return {
+    scanReady,
     ready: () => picked && !start.disabled && el('export-layout').value === 'mirrored' &&
       el('export-total').textContent.startsWith(`${total} JPEGs `),
     start() {
@@ -96,14 +119,20 @@ export function installWriterProbe(destination, holdForStop, total) {
       start.click();
       requestAnimationFrame(observe);
     },
-    continue: () => start.click(),
+    continue() {
+      stopPauseEnded = performance.now();
+      start.click();
+    },
     state: () => ({
       settled: !start.disabled && started !== null && stop.hidden,
       visible_saved_count: progress,
       writer_opens: opens.length,
       jpeg_closes: commits.length,
+      scan_to_review_ready_ms: scanReadyAt !== null ? scanReadyAt - scanStarted : null,
       elapsed_ms: commits.length ? commits.at(-1)[1] - started : null,
       longest_gap_ms: longestGap,
+      controlled_stop_pause_ms: stopPauseStarted !== null && stopPauseEnded !== null
+        ? stopPauseEnded - stopPauseStarted : null,
     }),
     snapshot: () => ({
       progress, stopped, opens, commits, status: status.textContent,
@@ -111,6 +140,7 @@ export function installWriterProbe(destination, holdForStop, total) {
       detail: el('receipt-detail').textContent,
       reconciled: el('receipt-reconciled').textContent,
       failures: el('receipt-failures').childElementCount,
+      errors: [...(el('errors')?.querySelectorAll('li') ?? [])].map((item) => item.textContent),
     }),
   };
 }

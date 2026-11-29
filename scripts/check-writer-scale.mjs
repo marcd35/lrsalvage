@@ -10,8 +10,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { installWriterProbe } from './writer-scale-probe.mjs';
 
 const root = resolve(import.meta.dirname, '..');
-const total = 5000;
-const targetMs = 120_000;
+const total = Number(process.argv[5] ?? 5000);
+if (!Number.isSafeInteger(total) || total < 1) throw new Error('image count must be a positive integer');
 
 function git(...args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -61,12 +61,16 @@ function verifyWriter(check) {
 }
 
 function recordBrowserEvidence(evidence, stop, state) {
-  const { visible_saved_count, writer_opens, jpeg_closes, elapsed_ms, longest_gap_ms } = state;
+  const { visible_saved_count, writer_opens, jpeg_closes } = state;
+  evidence.timings = {
+    scan_to_review_ready_ms: state.scan_to_review_ready_ms,
+    save_to_final_jpeg_close_ms: state.elapsed_ms,
+    longest_successful_close_gap_ms: state.longest_gap_ms,
+    controlled_stop_pause_ms: state.controlled_stop_pause_ms,
+  };
+  evidence.timing_status = Object.values(evidence.timings).every(Number.isFinite)
+    ? 'recorded' : 'incomplete';
   evidence[stop ? 'continued' : 'uninterrupted'] = { visible_saved_count, writer_opens, jpeg_closes };
-  if (!stop) {
-    evidence.performance = { jpeg_closes, elapsed_ms, longest_gap_ms, target_ms: targetMs,
-      target_met: jpeg_closes === total ? elapsed_ms <= targetMs : null };
-  }
 }
 
 async function jpegTree(rootPath, relative = '', files = new Map()) {
@@ -107,22 +111,32 @@ async function connect(url) {
     pending.clear();
   });
   async function evaluate(expression) {
-    assert.equal(socket.readyState, WebSocket.OPEN, 'Chrome DevTools disconnected');
-    const result = await new Promise((resolve, reject) => {
-      const request = ++id;
-      const timeout = setTimeout(() => {
-        pending.delete(request);
-        reject(new DOMException('Chrome DevTools did not answer within 30 seconds', 'TimeoutError'));
-      }, 30_000);
-      pending.set(request, { resolve, reject, timeout });
-      socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: {
-        expression, returnByValue: true, awaitPromise: true,
-      } }));
-    });
-    if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    const deadline = performance.now() + 30_000;
+    while (true) {
+      assert.equal(socket.readyState, WebSocket.OPEN, 'Chrome DevTools disconnected');
+      try {
+        const result = await new Promise((resolve, reject) => {
+          const request = ++id;
+          const timeout = setTimeout(() => {
+            pending.delete(request);
+            reject(new DOMException('Chrome DevTools did not answer within 30 seconds', 'TimeoutError'));
+          }, 30_000);
+          pending.set(request, { resolve, reject, timeout });
+          socket.send(JSON.stringify({ id: request, method: 'Runtime.evaluate', params: {
+            expression, returnByValue: true, awaitPromise: true,
+          } }));
+        });
+        if (result.exceptionDetails) {
+          throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+        }
+        return result.result.value;
+      } catch (error) {
+        if (!/Cannot find default execution context/i.test(error.message) || performance.now() >= deadline) {
+          throw error;
+        }
+        await sleep(50);
+      }
     }
-    return result.result.value;
   }
   return { evaluate, close: () => socket.close() };
 }
@@ -135,8 +149,11 @@ async function responseJson(url) {
 
 function checkReceipt(snapshot, count, destination) {
   const ungrouped = (text) => text.replaceAll(',', '');
-  const files = count === 1 ? 'file' : 'files';
-  assert.equal(ungrouped(snapshot.headline), count + ' ' + files + ' saved to “' + basename(destination) + '”');
+  const folder = basename(destination);
+  const headline = count === total
+    ? `${count} files saved to “${folder}”`
+    : `${count} of ${total} files recovered in “${folder}”`;
+  assert.equal(ungrouped(snapshot.headline), headline);
   assert.equal(snapshot.detail, '');
   assert.equal(snapshot.reconciled, '');
   assert.equal(snapshot.failures, 0, 'the receipt contains photo failures');
@@ -166,7 +183,10 @@ async function runBatch({ devtools, url, build, fixture, expected, destination, 
       `2. Choose the preview folder: ${fixture.cache}\n` +
       `3. Scan, then choose the destination: ${destination}\n` +
       'The command starts saving after the destination is accepted.');
-    await until(() => evaluate('writerScale.ready()'), 'could not start with the expected destination and 5,000 mirrored JPEGs');
+    await until(() => evaluate('writerScale.scanReady()'),
+      'the scan did not produce review results with the expected image count');
+    recordBrowserEvidence(evidence, stop, await evaluate('writerScale.state()'));
+    await until(() => evaluate('writerScale.ready()'), `could not start with the expected destination and ${total} mirrored JPEGs`);
     await evaluate('writerScale.start()');
     await waitForWrites(evaluate, record, 'no browser writer activity for ten minutes in the first phase');
     let snapshot = await evaluate('writerScale.snapshot()');
@@ -190,7 +210,8 @@ async function runBatch({ devtools, url, build, fixture, expected, destination, 
         checkReceipt(snapshot, partial.size, destination);
       });
       evidence.stop = { before_stop: boundary.committed, settled_after_stop: partial.size,
-        in_flight_at_stop: boundary.inFlight.length, visible_saved_count: snapshot.progress };
+        in_flight_at_stop: boundary.inFlight.length, in_flight_paths: boundary.inFlight,
+        visible_saved_count: snapshot.progress };
       await evaluate('writerScale.continue()');
       await waitForWrites(evaluate, record, 'no browser writer activity for ten minutes during continuation');
       snapshot = await evaluate('writerScale.snapshot()');
@@ -203,6 +224,7 @@ async function runBatch({ devtools, url, build, fixture, expected, destination, 
       visible_saved_count: snapshot.progress, writer_opens: snapshot.opens.length,
       jpeg_closes: snapshot.commits.length, disk_jpegs: actual.size,
       write_failures: snapshot.failures,
+      status: snapshot.status, app_errors: snapshot.errors,
       missing: [...expected.keys()].filter((path) => !actual.has(path)).length,
       extra: [...actual.keys()].filter((path) => !expected.has(path)).length,
       wrong: [...actual].filter(([path, hash]) => expected.has(path) && expected.get(path) !== hash).length,
@@ -217,6 +239,8 @@ async function runBatch({ devtools, url, build, fixture, expected, destination, 
       assert.deepEqual(actual, expected, 'relative JPEG paths and SHA-256 must match the CLI');
       checkReceipt(snapshot, total, destination);
     });
+    verifyWriter(() => assert.equal(evidence.timing_status, 'recorded',
+      'the scan, extraction, write-gap and controlled-stop timings must be recorded'));
   } finally {
     page.close();
     await fetch(`${devtools}/json/close/${tab.id}`, { signal: AbortSignal.timeout(5_000) }).catch(() => {});
@@ -224,9 +248,10 @@ async function runBatch({ devtools, url, build, fixture, expected, destination, 
 }
 
 async function main() {
-  const [candidate, output, storage, ...extra] = process.argv.slice(2);
-  if (!candidate || !output || !storage || extra.length !== 0) {
-    throw new Error('usage: node scripts/check-writer-scale.mjs <HTTPS candidate /recovery URL> <new work directory> <destination storage description>');
+  const [candidate, output, storage, imageCount, ...extra] = process.argv.slice(2);
+  if (!candidate || !output || !storage || extra.length !== 0 ||
+      (imageCount !== undefined && Number(imageCount) !== total)) {
+    throw new Error('usage: node scripts/check-writer-scale.mjs <HTTPS candidate /recovery URL> <new work directory> <destination storage description> [image count]');
   }
   assert.equal(process.platform, 'win32', 'run this release check on Windows Chrome');
   const url = new URL(candidate);
@@ -238,6 +263,13 @@ async function main() {
   const evidence = {
     date: new Date().toISOString(), url: url.href,
     windows: { version: version(), release: release() }, storage, correctness: 'inconclusive',
+    timing_status: 'incomplete',
+    timings: {
+      scan_to_review_ready_ms: null,
+      save_to_final_jpeg_close_ms: null,
+      longest_successful_close_gap_ms: null,
+      controlled_stop_pause_ms: null,
+    },
   };
   let browser;
   try {
@@ -250,7 +282,7 @@ async function main() {
     assert.equal(build.commit, git('rev-parse', 'HEAD'), 'use the same checkout as the hosted candidate');
     assert.equal(build.dirty, false, 'the hosted candidate was built from a dirty checkout');
     const vault = join(work, 'vault');
-    cargo('run', '--locked', '--release', '-p', 'lrsalvage-app', '--bin', 'vault-writer-scale', '--', vault);
+    cargo('run', '--locked', '--release', '-p', 'lrsalvage-app', '--bin', 'vault-writer-scale', '--', vault, String(total));
     const manifest = JSON.parse(await readFile(join(vault, 'fixture.json'), 'utf8'));
     const fixture = { catalog: join(vault, manifest.catalog), cache: join(vault, manifest.cache) };
     evidence.workload = {
@@ -261,7 +293,7 @@ async function main() {
     cargo('run', '--locked', '--release', '-p', 'lrsalvage-cli', '--', 'extract',
       '--catalog', fixture.catalog, '--previews', fixture.cache, '--out', cli, '--no-timestamps');
     const expected = await jpegTree(cli);
-    assert.equal(expected.size, total, 'CLI reference must contain 5,000 JPEGs');
+    assert.equal(expected.size, total, `CLI reference must contain ${total} JPEGs`);
     assert.equal(new Set(expected.values()).size, total, 'each CLI JPEG must have distinct bytes');
 
     const profile = join(work, 'chrome-profile');
@@ -277,14 +309,13 @@ async function main() {
     const devtools = `http://127.0.0.1:${port}`;
     evidence.chrome = (await responseJson(`${devtools}/json/version`)).Browser;
     assert.match(evidence.chrome, /^Chrome\//, 'the qualifying browser must be Chrome');
-    for (const stop of [false, true]) {
-      const destination = await mkdtemp(join(work, stop ? 'browser-continued-' : 'browser-uninterrupted-'));
-      await runBatch({ devtools, url: url.href, build, fixture, expected, destination, stop }, evidence);
-    }
+    const destination = await mkdtemp(join(work, 'browser-stop-continue-'));
+    await runBatch({ devtools, url: url.href, build, fixture, expected, destination, stop: true }, evidence);
     evidence.correctness = 'passed';
   } catch (error) {
     if (error instanceof WriterAssertionError) evidence.correctness = 'failed';
     evidence.failure = error.message.split('\n')[0];
+    evidence.failure_stack = error.stack;
     throw error;
   } finally {
     browser?.kill();
