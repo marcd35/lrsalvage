@@ -509,7 +509,7 @@ true then. This is a sweep of what a reader takes as the present, not a rename.
       checklists, and each is classified either by the paragraph above this list
       or by the `[Unreleased]` box below. *Verified 2026-11-20:* at
       `docs/versions.md:97` the cap's cell is *yes*, linking the flag to
-      `../README.md#quick-start`; at `:110` the free-space row says the run
+      `cli-guide.md#quick-start`; at `:110` the free-space row says the run
       refuses with exit `4` before it writes anything, naming the shortfall, and
       links the exit-code table. The *verified at* line, the current-release
       sentence and the support paragraph's example are untouched for the

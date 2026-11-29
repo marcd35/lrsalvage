@@ -93,23 +93,23 @@ the artifact is the page — and not a claim about a released artifact.*
 | Recover every usable preview in one run | yes | intended for `0.1.0` |
 | Recover previews with no catalog, from the preview cache alone | not planned for the CLI line — [the follow-up](https://github.com/marcd35/lrsalvage/issues/186) | intended for `0.1.0`, from the start screen or after an unreadable catalog |
 | Recover previews from a legacy cache whose `previews.db` is gone | not planned for the CLI line | intended for `0.1.0`: one JPEG per `.lrprev` container, with generated names and no original filenames ([#198](https://github.com/marcd35/lrsalvage/issues/198)) |
-| Choose where the JPEGs go | yes, with the destination safety rules in [Safety](../README.md#safety) | intended, through a folder picker |
+| Choose where the JPEGs go | yes, with the destination safety rules in [Safety](cli-guide.md#safety) | intended, through a folder picker |
 | Choose a folder layout | the catalog's tree only | the tree, or one flat folder, previewed before writing |
-| Take previews under the 640 px floor | [`--min-long-edge`](../README.md#quick-start) | intended, as an explicit small-preview group |
-| Cap the level that gets written | yes, [`--max-long-edge`](../README.md#quick-start) | not planned |
+| Take previews under the 640 px floor | [`--min-long-edge`](cli-guide.md#quick-start) | intended, as an explicit small-preview group |
+| Cap the level that gets written | yes, [`--max-long-edge`](cli-guide.md#quick-start) | not planned |
 | See a preview before deciding to keep it | no — no pixels are ever decoded | intended: thumbnails and an enlarged view |
 | Save one preview on its own | no — a run writes its plan | intended, from the enlarged view |
-| Predict what would be written, writing nothing | [`--dry-run`](../README.md#quick-start) | intended, as a final-paths preview |
-| Machine-readable output | [`--json`](../README.md#quick-start), `report.csv`, `extract.csv`, `manifest.json` | not planned |
-| An exit code a script can branch on | yes, [six of them](../README.md#exit-codes) | not applicable |
-| Prove the catalog was not touched | [`--verify-source`](../README.md#quick-start) | intended: the copy the app makes *is* the snapshot, and the same two digests are reported |
+| Predict what would be written, writing nothing | [`--dry-run`](cli-guide.md#quick-start) | intended, as a final-paths preview |
+| Machine-readable output | [`--json`](cli-guide.md#quick-start), `report.csv`, `extract.csv`, `manifest.json` | not planned |
+| An exit code a script can branch on | yes, [six of them](cli-guide.md#exit-codes) | not applicable |
+| Prove the catalog was not touched | [`--verify-source`](cli-guide.md#quick-start) | intended: the copy the app makes *is* the snapshot, and the same two digests are reported |
 | A receipt with counts, failures and report links | the terminal summary and the reports it writes | intended, with the saved files listed back from the destination |
 | Stop a long operation and continue it | no — rerun it; a verified destination is skipped | intended, stopping at a file boundary |
-| Turn a preview cache into a contact sheet | [`--contact-sheet`](../README.md#quick-start) | a follow-up |
+| Turn a preview cache into a contact sheet | [`--contact-sheet`](cli-guide.md#quick-start) | a follow-up |
 | Export AI masks | `lrsalvage masks` | not planned |
 | Search, filter and sort results | no — `manifest.json` carries every fact a script needs to filter | intended |
 | Group results by original folder | no | intended, collapsible |
-| Reserve a destination with not enough free space | no — the run refuses with exit `4` before it writes anything, naming the shortfall ([exit codes](../README.md#exit-codes)) | intended, and it depends on that slice |
+| Reserve a destination with not enough free space | no — the run refuses with exit `4` before it writes anything, naming the shortfall ([exit codes](cli-guide.md#exit-codes)) | intended, and it depends on that slice |
 | Keyboard-only operation | yes — it is a terminal | target, and it is verified |
 | Screen-reader usable | whatever the terminal provides | target: [WCAG 2.2 AA](adr/0012-two-release-lines.md) |
 | Scriptable, usable in CI | yes | no |

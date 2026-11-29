@@ -1,10 +1,10 @@
-//! The README's tables against the binary that has to honour them.
+//! The CLI guide's tables against the binary that has to honour them.
 //!
-//! `README.md` documents two surfaces a user relies on: the flags each command
+//! `docs/cli-guide.md` documents two surfaces a user relies on: the flags each command
 //! takes, and the exact field set `scan --json` emits ("these fields, and only
 //! these"). Both are prose, so both can drift, and one already had: this slice
-//! shipped a README row promising a hint for an `unknown` layout that nothing
-//! printed — and no gate noticed, because no gate reads the README.
+//! shipped a guide row promising a hint for an `unknown` layout that nothing
+//! printed — and no gate noticed, because no gate reads the guide.
 //!
 //! What is checkable is checked here. What is not — the truth of a sentence, the
 //! shape of a note — stays a reviewer's job.
@@ -17,10 +17,10 @@ use serde_json::Value;
 
 const UUID: &str = "AAAA0001-1111-4111-8111-000000000001";
 
-fn readme() -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../README.md");
+fn cli_guide() -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/cli-guide.md");
     std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
+        .unwrap_or_else(|error| panic!("read CLI guide {}: {error}", path.display()))
 }
 
 /// The table that follows the first paragraph containing `lead`, as rows of
@@ -28,7 +28,7 @@ fn readme() -> String {
 fn table_after(text: &str, lead: &str) -> Vec<Vec<String>> {
     let start = text
         .find(lead)
-        .unwrap_or_else(|| panic!("README has no paragraph containing {lead:?}"));
+        .unwrap_or_else(|| panic!("CLI guide has no paragraph containing {lead:?}"));
     let rest = &text[start..];
     let mut rows = Vec::new();
     let mut in_table = false;
@@ -108,7 +108,7 @@ fn the_documented_json_fields_are_exactly_the_ones_scan_emits() {
         .collect();
     emitted.sort();
 
-    let documented: Vec<String> = table_after(&readme(), "emits these fields, and only these")
+    let documented: Vec<String> = table_after(&cli_guide(), "emits these fields, and only these")
         .iter()
         .filter_map(|row| row.first())
         .flat_map(|cell| names(cell))
@@ -119,15 +119,15 @@ fn the_documented_json_fields_are_exactly_the_ones_scan_emits() {
 
     assert_eq!(
         documented, emitted,
-        "the README's `--json` table must list exactly the emitted fields; \
+        "the CLI guide's `--json` table must list exactly the emitted fields; \
          a missing field is undocumented, an extra one does not exist"
     );
 }
 
 #[test]
 fn every_documented_flag_exists_on_some_command() {
-    let readme = readme();
-    let flags: Vec<String> = table_after(&readme, "names which command each flag belongs to")
+    let guide = cli_guide();
+    let flags: Vec<String> = table_after(&guide, "names which command each flag belongs to")
         .iter()
         .filter_map(|row| row.first())
         .flat_map(|cell| names(cell))
@@ -152,11 +152,11 @@ fn every_documented_flag_exists_on_some_command() {
         .collect();
     assert!(
         missing.is_empty(),
-        "the README documents flags no command has: {missing:?}"
+        "the CLI guide documents flags no command has: {missing:?}"
     );
 }
 
-/// The README's own `report.csv` column order, which a script may rely on.
+/// The CLI guide's `report.csv` column order, which a script may rely on.
 #[test]
 fn the_documented_report_csv_columns_match_the_header() {
     let vault = vault();
@@ -175,7 +175,7 @@ fn the_documented_report_csv_columns_match_the_header() {
     let header = csv.lines().next().expect("a header");
     assert!(
         header.ends_with(",note,payload,payload_metadata"),
-        "the README promises `payload` and then `payload_metadata`, last: {header}"
+        "the CLI guide promises `payload` and then `payload_metadata`, last: {header}"
     );
     assert_eq!(
         header
@@ -245,42 +245,42 @@ fn tags_in(text: &str) -> Vec<String> {
     found
 }
 
-/// Every tag the README tells a user to fetch is the release this crate builds.
+/// Every tag the CLI guide tells a user to fetch is the release this crate builds.
 ///
-/// The page names the release in twenty-one places — the version paragraph, three
+/// The guide names the release in twenty-one places — the version paragraph, three
 /// archive filenames, the release link, three verify commands, the `cargo
 /// install` line and the binstall paragraph — and none of them is generated. The
 /// man page's two version strings are held by `scripts/check.sh completions`;
 /// these were held by whoever remembered, so a bump that rewrote the manifest and
-/// forgot the page shipped archive names that do not exist.
+/// forgot the guide shipped archive names that do not exist.
 #[test]
-fn every_tag_the_readme_names_is_this_crates_version() {
-    // The tags this page names as history, each with the sentence that justifies
+fn every_tag_the_cli_guide_names_is_this_crates_version() {
+    // The tags this guide names as history, each with the sentence that justifies
     // it: `v0.2.0-rc.1` proved the release workflow under its own tag spelling,
     // and `v0.2.0` is the release that first had something to download at all.
     const OTHER_TAGS: [&str; 2] = ["v0.2.0", "v0.2.0-rc.1"];
 
     let version = env!("CARGO_PKG_VERSION");
     let current = format!("v{version}");
-    let text = readme();
+    let text = cli_guide();
 
     let named = tags_in(&text);
-    assert!(!named.is_empty(), "the README names no tag at all");
+    assert!(!named.is_empty(), "the CLI guide names no tag at all");
     let stale: Vec<&String> = named
         .iter()
         .filter(|tag| **tag != current && !OTHER_TAGS.contains(&tag.as_str()))
         .collect();
     assert!(
         stale.is_empty(),
-        "the README names tags this crate does not build: {stale:?} — it builds {current}"
+        "the CLI guide names tags this crate does not build: {stale:?} — it builds {current}"
     );
 
-    // `Version <number>:` opens the paragraph that says what the number covers,
-    // and it names the version without a `v` for the rest of the paragraph to use.
+    // `Version <number>:` opens the guide paragraph that says what the number
+    // covers, and names the version without a `v` for the rest of the paragraph.
     let opening = text
         .lines()
         .find(|line| line.starts_with("Version "))
-        .expect("the README opens a paragraph with `Version <number>:`");
+        .expect("the CLI guide opens a paragraph with `Version <number>:`");
     assert!(
         opening.starts_with(&format!("Version {version}:")),
         "the version paragraph opens {opening:?}, and this crate builds {version}"
