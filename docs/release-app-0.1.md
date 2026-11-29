@@ -99,6 +99,29 @@ pending.
       the test machine. Fix and rerun a failing recovery before release. Limit
       public claims to the tested recovery and environment.
 
+### Maintainer waiver — 2026-11-29
+
+The [#172 closeout comment](https://github.com/marcd35/lrsalvage/issues/172#issuecomment-7262710739)
+is the evidence record for the remaining deployed-browser and writer checks.
+#172 remains closed. The maintainer waived the remaining test runs; checks not
+covered by the observations below remain **waived and unverified**.
+
+- **#171 writer:** The uninterrupted 5,000-image export matched the CLI in
+  300.2 seconds. The 5,000-image Stop/Continue run saved 4,999 of 5,000 with
+  one write failure; a 500-image Stop/Continue retry passed. The writer runs did
+  not record scan-to-review time. The 5,000-image Stop/Continue correctness
+  criteria and scan-to-review timing therefore remain **unverified**. No rerun
+  is required under the maintainer's waiver.
+- **#172 browser and accessibility:** Retain each observation's original
+  preview, browser, and input scope. Any remaining browser-picker, keyboard,
+  screen-reader, zoom, contrast, or support-combination checks are **waived and
+  unverified** as recorded in the closeout comment. Do not infer a broader pass
+  from the issue's closure.
+
+Keep the corresponding checklist boxes open: this records the waiver and
+evidence without converting unverified checks into passes. The waiver is an
+input to the explicit release decision below.
+
 ## Tag
 
 - [ ] Obtain the release go-ahead for the verified commit. Create and push
