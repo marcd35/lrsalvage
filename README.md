@@ -6,10 +6,11 @@ The files you get are previews, not the original RAW or JPEG photos.
 Use the **CLI** for a local command-line workflow or the **browser app** at
 [lrsalvage.pages.dev](https://lrsalvage.pages.dev) for guided review.
 
-CLI **0.4.0** is available on crates.io and in the
+Version 0.4.0: the CLI and core are available on crates.io and in the
 [`v0.4.0` release](https://github.com/marcd35/lrsalvage/releases/tag/v0.4.0).
 The [0.4 release checklist](docs/release-0.4.md) records what that version
-covers.
+covers. The browser app is versioned separately and ships as a static page; its
+0.1.0 release does not publish the Core crate.
 
 ## What do you have?
 
