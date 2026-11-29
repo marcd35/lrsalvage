@@ -9,13 +9,27 @@ use serde_json::json;
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let [out] = args.as_slice() else {
-        eprintln!("usage: vault-writer-scale <new directory>");
-        std::process::exit(2);
+    let (out, images) = match args.as_slice() {
+        [out] => (out, 5_000),
+        [out, images] => {
+            let images = images
+                .to_str()
+                .and_then(|value| value.parse::<i64>().ok())
+                .filter(|value| *value > 0)
+                .unwrap_or_else(|| {
+                    eprintln!("image count must be a positive integer");
+                    std::process::exit(2);
+                });
+            (out, images)
+        }
+        _ => {
+            eprintln!("usage: vault-writer-scale <new directory> [image count]");
+            std::process::exit(2);
+        }
     };
     let out = PathBuf::from(out);
     fs::create_dir(&out).expect("create a fresh vault directory");
-    let vault = review::writer_scale().write();
+    let vault = review::writer_scale_images(images).write();
     copy_tree(vault.dir(), &out);
     let relative = |path: &Path| {
         path.strip_prefix(vault.dir())

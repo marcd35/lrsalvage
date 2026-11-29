@@ -372,8 +372,15 @@ to post-release usability research.
 
 The [5,000-file writer check](https://github.com/marcd35/lrsalvage/issues/171)
 gates release on correctness, visible progress and safe stop and
-continuation. The 120-second figure is a performance target. Record the
-actual elapsed time and longest gap between completed writes.
+continuation. Record the actual elapsed time and longest gap between completed
+writes; elapsed time has no pass/fail threshold.
+
+**Amended 2026-11-29 by the project owner.** The 120-second ceiling proposed
+after the feasibility spike is retired. A correct, complete extraction is not
+rejected for taking longer. The 5,000-image evidence records scan-to-review time,
+save-to-final-close time, the controlled Stop/Continue pause and the longest gap
+between successful closes. Timing is descriptive evidence; correctness remains
+the gate.
 
 Cloudflare Pages hosts the HTTPS candidate and the tag-driven static
 release. The first app tag is `app-0.1.0`, which belongs to the app

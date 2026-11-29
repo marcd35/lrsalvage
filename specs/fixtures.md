@@ -484,12 +484,14 @@ These inputs assert the app's review behavior.
 
 ## Browser writer at release scale
 
-`lrsalvage_fixtures::review::writer_scale` composes the modern vault for the
-[release writer check](../docs/agents/browser-app-deployment.md#verify-the-writer-at-release-scale).
-Every image has one eligible, decodable level. The shared bridge raster has a
-distinct JPEG comment per image, which makes swaps visible in the CLI comparison.
-The two payload sizes model write volume with synthetic comment bytes. The vault
-does not establish the size distribution of a real preview cache.
+`lrsalvage_fixtures::review::writer_scale` composes the default 5,000-image modern
+vault for the [release writer check](../docs/agents/browser-app-deployment.md#verify-the-writer-at-release-scale).
+`writer_scale_images(n)` composes the first `n` rows of that workload for shorter
+diagnostics. Every image has one eligible, decodable level. The shared bridge
+raster has a distinct JPEG comment per image, which makes swaps visible in the
+CLI comparison. The two payload sizes model write volume with synthetic comment
+bytes. The vault does not establish the size distribution of a real preview
+cache.
 
 
 ## Cache-only app recovery

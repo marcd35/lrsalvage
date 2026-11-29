@@ -47,9 +47,9 @@ pending.
 - [ ] Record the [synthetic writer result](https://github.com/marcd35/lrsalvage/issues/171).
       Follow the [release-scale writer protocol](agents/browser-app-deployment.md#verify-the-writer-at-release-scale)
       and link the dated result for the tested candidate.
-      Exceeding 120 seconds is a performance miss, not a release blocker, when
-      correctness, disk reconciliation, and CLI parity pass. Record the miss and
-      track a performance follow-up.
+      Record scan-to-review and save-to-final-close timings as evidence only;
+      elapsed time has no pass/fail threshold. Correctness, disk reconciliation,
+      visible progress, safe stop and continuation, and CLI parity gate this item.
 - [ ] Record the [deployed browser and accessibility results](https://github.com/marcd35/lrsalvage/issues/172).
       Exercise the actual folder pickers in Windows Chrome and Edge.
       Review the [app 0.1.0 accessibility statement](app-0.1-accessibility.md)
