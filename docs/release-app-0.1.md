@@ -185,7 +185,9 @@ release decision, and its closure does not change the evidence status.
       above remains open. macOS and Linux support and WCAG conformance are not
       claimed. These records preserve, rather than upgrade, the earlier evidence
       scopes.
-- [ ] Post the production links and this checklist evidence to [#166](https://github.com/marcd35/lrsalvage/issues/166),
-      then close the release tracker. The `app-0.1.0` milestone still contains
-      open parent issues #117 and #68; review their milestone membership before
-      closing the milestone.
+- [x] 2026-11-29 — Posted the production URL, deployed commit, retained artifact,
+      practice-recovery result and scoped support claims in the [#166 tracker
+      comment](https://github.com/marcd35/lrsalvage/issues/166#issuecomment-7265669543).
+      Keep #166 open as the release evidence trail. The `app-0.1.0` milestone
+      remains open with parent issues #117 and #68; their status and membership
+      were not changed as part of this release.
