@@ -140,15 +140,52 @@ release decision, and its closure does not change the evidence status.
 
 ## Tag
 
-- [ ] Obtain the release go-ahead for the identified candidate commit. Create
-      and push `app-0.1.0` for that commit. Confirm the app deployment workflow used
-      that tag and the CLI release workflow did not publish a core release.
+- [x] 2026-11-29 — The maintainer gave the release go-ahead for
+      `6721ffc1d80dc534509e030be577d8ab975675ca`. The pushed `app-0.1.0` tag
+      peels to that exact commit. The tag-triggered [browser app workflow](https://github.com/marcd35/lrsalvage/actions/runs/46329684581)
+      completed its build and production deployment successfully. The Core
+      release workflow only triggers on `v*`; this app tag did not publish a
+      Core crate.
 
 ## After deployment
 
-- [ ] Record the production URL, deployed commit and the result of checking
-      the isolation headers, versions, and a complete practice recovery
-      on the production page.
-- [ ] Publish the release links and tested support claims. Record the
-      tagged static artifact and how to redeploy it. Mark the release
-      tracker and milestone complete once the checked evidence is linked.
+- [x] 2026-11-29 — Production is at [https://lrsalvage.pages.dev/](https://lrsalvage.pages.dev/).
+      The tag workflow's [deployment-specific URL](https://6a1a8445.lrsalvage.pages.dev/)
+      serves the same build. Workflow run
+      [46329684581](https://github.com/marcd35/lrsalvage/actions/runs/46329684581)
+      deployed commit `6721ffc1d80dc534509e030be577d8ab975675ca` with app
+      **0.1.0**, core **0.4.0**, and a clean tagged build. Its verifier returned
+      HTTP 200 for `/` and `/recovery`, checked COOP `same-origin` and COEP
+      `require-corp`, and matched the deployed assets to the tagged static
+      archive.
+- [x] 2026-11-29 — A headless Windows Chrome **158.0.8127.37** practice
+      recovery passed against the downloaded and checksum-verified tagged site
+      archive, whose assets the deployment verifier matched to production.
+      `node scripts/drive-browser.mjs target/app-release-0.1.0-46329684581/site
+      --check-legacy-practice` reported two usable, one invalid and one
+      unsupported preview container. It saved two JPEGs, confirmed both on disk,
+      and the repeat recovery skipped both existing JPEGs with zero failures.
+      The destination directory handle was supplied at the picker boundary;
+      this run does not verify the native folder dialog or add to #172's browser
+      evidence. No #171, #172 or #173 release check was rerun.
+- [x] 2026-11-29 — The versioned static archive and `SHA256SUMS` are attached
+      to the [app 0.1.0 release](https://github.com/marcd35/lrsalvage/releases/tag/app-0.1.0).
+      The workflow artifact was `browser-app-static` (artifact
+      [15337236940](https://github.com/marcd35/lrsalvage/actions/runs/46329684581)),
+      whose ZIP SHA-256 is
+      `44824751724c2e731edef08fc3ba7090cad5c55b6f8223fe9cb4a0882c480458`.
+      The release assets retain the ZIP and checksum beyond the workflow
+      artifact's retention period.
+- [x] 2026-11-29 — Public support wording is limited to Windows Chrome and Edge
+      having been exercised. The remaining #171 5,000-image Stop/Continue
+      correctness evidence and the #172 browser-picker, keyboard, and
+      accessibility checks remain **waived and unverified**; #172 remains
+      closed. The maintainer accepts the remaining #173 deployed pre-alpha
+      recovery gap as a release assumption, not a verified pass; the #173 box
+      above remains open. macOS and Linux support and WCAG conformance are not
+      claimed. These records preserve, rather than upgrade, the earlier evidence
+      scopes.
+- [ ] Post the production links and this checklist evidence to [#166](https://github.com/marcd35/lrsalvage/issues/166),
+      then close the release tracker. The `app-0.1.0` milestone still contains
+      open parent issues #117 and #68; review their milestone membership before
+      closing the milestone.

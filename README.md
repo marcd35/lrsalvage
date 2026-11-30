@@ -4,9 +4,9 @@ Recover JPEG previews that Lightroom Classic saved when the original photos are 
 
 ## Browser app
 
-The browser app is for choosing and reviewing previews before saving. Its official Cloudflare Pages address will be added after release: `https://<your-project>.pages.dev`.
+The browser app is for choosing and reviewing previews before saving. Open the official [Cloudflare Pages app](https://lrsalvage.pages.dev/).
 
-Because the app uses a browser as its interface, it does not need a separate desktop app for each platform. Chrome and Edge on Windows are currently verified; macOS and Linux support is not yet claimed.
+Because the app uses a browser as its interface, it does not need a separate desktop app for each platform. The app has been exercised in Chrome and Edge on Windows. Some native folder-picker, keyboard, and accessibility checks remain unverified; macOS and Linux support is not claimed. See the [0.1.0 release checklist](docs/release-app-0.1.md) for the tested scope and remaining gaps.
 
 The app reads your catalog and preview cache in the browser and keeps a working copy in local browser storage. Those files are not uploaded to a server. Recovered JPEGs are written only to the destination folder you choose.
 
